@@ -1,0 +1,120 @@
+
+# Pagination in Django
+- "Pagination" is the process of "breaking large chunks of data" up across multiple, discrete web pages.
+  Rather than dumping all the data to the user, you can define the number of individual records
+  you want to be displayed per page and then send back the data that corresponds to the page requested by the user.
+
+## Django Constructs
+- When implementing pagination in Django, rather than re-inventing the logic required for pagination,
+  you'll work with the following constructs:
+  1. "Paginator" - splits a Django QuerySet or "list into chunks of Page objects".
+  2. "Page" - holds the "actual paginated data" along with pagination metadata.
+
+Example:
+```
+from django.contrib.auth.models import User
+
+
+for num in range(43):
+    User.objects.create(username=f"{num}")
+```
+
+```
+from django.contrib.auth.models import User
+from django.core.paginator import Paginator
+
+users = User.objects.all()
+
+paginator = Paginator(users, 10)
+
+print(paginator.num_pages)  # => 5
+```
+
+Notes:-
+- The Paginator class takes four parameters:
+  1. "object_list" - any object with a "count()" or "__len__()" method, like a list, tuple, or QuerySet
+  2. "per_page" - maximum number of items to include on a page
+  3. "orphans" (optional) - used to prevent the last page from having very few items, defaults to 0
+  4. "allow_empty_first_page" (optional) - as implied by the name, you can raise an EmtpyPage error if you disallow the first page from being empty by setting the argument to False, defaults to True
+
+Notes:-
+- The Paginator class has the following attributes:
+  1. "count" - total number of objects
+  2. "num_pages" - total number of pages
+  3. "page_range" - range iterator of page numbers
+
+Example:
+- If you'd prefer to "not have just three users on the final page",
+  you can use the "orphans" argument like so to add the final three users to the previous page
+
+```
+from django.contrib.auth.models import User
+from django.core.paginator import Paginator
+
+users = User.objects.all()
+
+paginator = Paginator(users, 10, orphans=3)
+
+print(paginator.num_pages)  # => 4
+```
+- "last page is less than or equal to the value of orphans", those objects will be added to the "previous page".
+
+## Page
+- After the Django QuerySet has been broken up into Page objects.
+  We can then use the "page()" method to access the data for each page by passing the page number to it:
+```
+from django.contrib.auth.models import User
+from django.core.paginator import Paginator
+
+users = User.objects.all()
+
+paginator = Paginator(users, 10)
+
+page_obj = paginator.page(1)
+
+print(page_obj)  # => <Page 1 of 5>
+```
+
+Notes:-
+- Thus, it's a good idea to catch an EmptyPage exception like so:
+```
+from django.contrib.auth.models import User
+from django.core.paginator import EmptyPage, Paginator
+
+users = User.objects.all()
+
+paginator = Paginator(users, 10)
+
+try:
+    page_obj = paginator.page(99)
+except EmptyPage:
+    # Do something
+    pass
+```
+
+Notes:-
+- That said, if you'd prefer "not to deal with the EmptyPage or PageNotAnInteger" exceptions explicitly,
+  you could use get_page() method instead of page():
+```
+from django.contrib.auth.models import User
+from django.core.paginator import Paginator
+
+users = User.objects.all()
+
+paginator = Paginator(users, 10)
+
+page_obj = paginator.get_page(99)
+
+print(page_obj)  # => <Page 5 of 5>
+```
+
+Notes:-
+- The "Page" object has several attributes and methods that can be used while constructing your template:
+  1. "number" - shows the page number for a given page
+  2. "paginator" - displays the associated Paginator object
+  3. "has_next()" - returns True if there's a next page
+  4. "has_previous()" - - returns True if there's a previous page
+  5. "next_page_number()" - returns the number of the next page
+  6. "previous_page_number()" - returns the number of the previous page
+
+## Function-based Views
